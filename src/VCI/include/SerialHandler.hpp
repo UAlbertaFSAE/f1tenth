@@ -1,15 +1,9 @@
 #ifndef CAN_FRAME
 #define CAN_FRAME
 
-/*
-  Creating a unique dataframe that is going to work for both my Publishers and Subscriber
-
-  Header — marks the start of a message and identifies the protocol version.
-  ID — says what kind of message this is and who it is from. - an alphabetical representation, not just nums
-  Body — the actual payload.
-  Checksum — so the receiver can tell if the message arrived intact.
-*/
-
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <arpa/inet.h>
 
 /*
   This class will probably create a new child process that's going to constantly

@@ -6,11 +6,16 @@
 #include <vector>
 #include <queue>
 
+#include <mutex>
+#include <thread>
+
+#include "vci/msg/vci_packet.hpp"
+#include "vci/msg/vci_signal.hpp"
+
 #include "rclcpp/rclcpp.hpp"
 #include "std_msgs/msg/string.hpp"
 
 using std::string;
-using std::list;
 using std::vector;
 
 
@@ -26,14 +31,19 @@ using std::vector;
 using Topic = struct Topic {
   std::string name;
   string message_type;
-  std::queue<std::string> message_queue;
+  std::queue<int> arbitration_ids;
 };
 
 using TelemetryPublisher = struct TelemetryPublisher {
   Topic topic;  // The going to have a list of the different ECU's that correlate to that topic
   string message_type;
-  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr publisher;
-  rclcpp::TimerBase::SharedPtr timer;
+  rclcpp::Publisher<vci::msg::VciPacket>::SharedPtr publisher;
+
+  std::queue<vci::msg::VciPacket> message_buffer;
+
+  std::mutex* buffer_mutex;
+  std::condition_variable* buffer_is_empty;
+  std::condition_variable* buffer_is_full;
 };
 
 class TelemetryNode : public rclcpp::Node {
@@ -45,10 +55,9 @@ public:
     returned by CanController::readFromLoc() to assign specific things to the TelemetryPublisher
     Then, assigns a standard callback
    **/
+  TelemetryPublisher createTopicPublisher(Topic topic);
 
-  TelemetryPublisher create_topic_publisher(Topic topic);
-
-  void create_telemetry_subscriber();
+  void createTelemetrySubscriber();
 
   /**
    A more efficient way to create the Topic struct, that includes the topic it
@@ -57,11 +66,17 @@ public:
    Topic_One 123456 23456 (more_info_here)
    Topic_Two 345678 456789 (more_info_here)
  **/
-  static vector<string> create_topics_from_text(string loc);
+  static vector<string> createTopicsFromText(string loc);
 
 private:
   vector<TelemetryPublisher> publishers_;
   vector<Topic> topics_;
+
+
+  /**
+    This callback function is called when the publishe
+   **/
+  void createPublisherRoutine(const TelemetryPublisher* publisher) const;
 };
 
 #endif //CANCONTROLLER_HPP

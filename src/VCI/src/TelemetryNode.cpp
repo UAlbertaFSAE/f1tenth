@@ -5,11 +5,10 @@
 #include "rclcpp/rclcpp.hpp"
 #include "../include/TelemetryNode.hpp"
 #include <chrono>
+#include <thread>
 
-/*
-  1. Missing the creation of the custom message protocol for telemetry, sends
-  simple messages for now
- */
+#include "vci/msg/vci_packet.hpp"
+#include "vci/msg/vci_signal.hpp"
 
 using namespace std;
 using namespace std::chrono_literals;
@@ -23,35 +22,29 @@ TelemetryNode::TelemetryNode(const vector<Topic>* topics): Node("TelemetryNode")
   }
 }
 
-/**
-  Creating a publisher for the topic. Topic is a structure, but can later become
-  a class if each topic has a unique callback. For now, every topic has a standard timer
-  callback
-**/
 TelemetryPublisher TelemetryNode::create_topic_publisher(Topic topic) {
   TelemetryPublisher publisher;
   publisher.topic = topic;
-  publisher.publisher = this->create_publisher<std_msgs::msg::String>(topic.name, 0);
+  publisher.publisher = this->create_publisher<vci::msg::VciPacket>(topic.name, 0);
 
-  publisher.timer = this->create_wall_timer(10000ms, [this, publisher] {
-    // temporary code until the message type is created
-    RCLCPP_INFO(this->get_logger(), "A telemetry publisher is attempting to call its callback...");
-
-    Topic topic = publisher.topic;
-    std::queue<std::string>* message_queue = &topic.message_queue;
-
-    if (!message_queue->empty()) {
-      std_msgs::msg::String message;
-      message.data = message_queue->front();
-      message_queue->pop();
-
-      publisher.publisher->publish(message);
-    }
-  });
+  thread publisher_thread(&TelemetryNode::create_publisher_routine, this, &publisher);
 
   return publisher;
 }
 
-void create_telemetry_subscriber() {
-  
+ void TelemetryNode::create_publisher_routine(const TelemetryPublisher* publisher) const {
+  std::queue<vci::msg::VciPacket> message_buffer = publisher->message_buffer;
+
+  while (rclcpp::ok()) {
+    std::unique_lock lck(*publisher->buffer_mutex);
+
+    publisher->buffer_is_empty->wait(lck, [&] {
+      return !message_buffer.empty();
+    });
+
+    RCLCPP_INFO(this->get_logger(), "A telemetry publisher is attempting to call its callback...");
+
+    publisher->publisher->publish(message_buffer.front());
+    message_buffer.pop();
+  }
 }

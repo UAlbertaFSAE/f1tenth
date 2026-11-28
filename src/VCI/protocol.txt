@@ -1,0 +1,36 @@
+Frame_One {
+	#Main Message
+	Transceiver,
+	Receiver, 
+
+	Arbitration_ID,
+	Valid, #From checksum, if the frame is valid/invalid
+
+	max_bytes, # Max/min bytes let us know when to end the CAN frame since its going to be a continuous 				stream 
+	min_bytes,
+
+	Signals{
+		{Data, Unit},
+		{Data, Unit},
+		
+	}	
+
+	Signal_One {
+		Data,
+		Unit
+	},
+
+	Signal_Two {
+		Data,
+		Unit
+	},
+
+	....
+
+	Signal_Three {
+		Data,
+		Unit
+	}
+}
+
+#will I be getting binary or hexadecimal
