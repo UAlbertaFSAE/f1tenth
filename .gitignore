@@ -1,3 +1,6 @@
+# Idea Files
+.idea/
+
 # Deep learning
 *.weights
 *.pth
