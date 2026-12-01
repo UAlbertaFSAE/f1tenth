@@ -14,28 +14,51 @@
   socket programming here
 */
 
-class SerialReceiver {
+class Receiver {
+  vector<struct signal> readSocket();
+
 public:
-  SerialReceiver();
+  Receiver(auto host_addr, auto remote_addr, int num_threads) {
+    this->host_addr_ = host_addr;
+    this->remote_addr_ = remote_addr;
 
-  /**
-    SerialReceiver calls this method to the message queue of a specific topic. A function
-    in the CanController checks the topic's message queue incrementally and publishes the message
-    to the topic
+    for (int i = 0; i < num_threads; ++i) {
+      pthread_t tid;
+      pthread_create(&tid, nullptr, thread_job, this);
 
-    Waits for a message and publishes it incrementally
+      thread_ids_.push_back(tid);
+    }
 
-   **/
-  void publishToTopic(std::string message, Topic topic);
+    for (const pthread_t tid : thread_ids_)
+      pthread_join(tid, nullptr);
+  }
+
+  static void *thread_job(void* arg);
+
+  int bind_socket(int inet_family, int data_type);
+
+  void read_data();
+  void thread_job();
+
+  void init_read_from() const;
 
 private:
-  int socket_;
-  sockaddr_in address_;
+  int sock_fd_;
+  shared_ptr<sockaddr_in> host_addr_;
+  shared_ptr<sockaddr_in> remote_addr_;
+
+  counting_semaphore<MESSAGE_QUEUE_LEN> semaphore_{0};
+  vector<pthread_t> thread_ids_;
+
+  int num_threads_;
+  queue<RawFrame> frame_queue_;
+
+  SignalMap signalMap;
 };
 
 /*
   Reads the CANFrame and transmits to CANBUS using serial port
 */
-class SerialTransceiver {};
+class Transceiver {};
 
 #endif

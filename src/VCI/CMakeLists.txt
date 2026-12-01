@@ -22,6 +22,8 @@ add_executable(telemetry_node
         include/SerialHandler.hpp
         include/TelemetryNode.hpp
         include/SignalMap.hpp
+        include/SignalMap.hpp
+        src/SignalMap.cpp
 )
 
 ament_target_dependencies(telemetry_node
